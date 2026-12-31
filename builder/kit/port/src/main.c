@@ -305,14 +305,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     {
         static const char *const def[] = { "RECOMP_PB_EXEC=1", "RECOMP_PB_WALK=dma", "RECOMP_VBLANK=paced",
                                            "RECOMP_AC97_READY=1", "RECOMP_USB=1", "RECOMP_EXT_VMA=1",
-                                           "RECOMP_DISPATCH_GATE=1", "RECOMP_KEYBOARD=1" };   /* one CPU, as on the console: without it the pad was lost at most starts */
+                                           "RECOMP_DISPATCH_GATE=1", "RECOMP_KEYBOARD=1",   /* one CPU, as on the console: without it the pad was lost at most starts */
+                                           "RECOMP_TITLE_KEVENTS=1", "RECOMP_KEVENT_MIN_MS=2000" };   /* the pad driver waits on events it builds on the stack: without it the waits failed at once and a late answer landed in reused memory (rare hang or crash while a level loads) */
         char name[64], exe[MAX_PATH], *e; int i;
         for (i = 0; i < (int)(sizeof def / sizeof *def); i++) {
             size_t n = strcspn(def[i], "="); memcpy(name, def[i], n); name[n] = 0;
             if (!getenv(name)) _putenv(def[i]);
         }
         if (GetModuleFileNameA(NULL, exe, sizeof exe) && (e = strrchr(exe, '\\'))) { *e = 0; SetCurrentDirectoryA(exe); }
-        if (!GetStdHandle(STD_ERROR_HANDLE)) { freopen("lotd_log.txt", getenv("LOTD_LOG_ON") ? "a" : "w", stderr); _putenv("LOTD_LOG_ON=1");     /* one log for the whole evening: the game starts itself anew for every level */ freopen("NUL", "w", stdout); }
+        if (getenv("LOTD_LOG") || !GetStdHandle(STD_ERROR_HANDLE)) { freopen(getenv("LOTD_LOG") ? getenv("LOTD_LOG") : "lotd_log.txt", getenv("LOTD_LOG_ON") ? "a" : "w", stderr); _putenv("LOTD_LOG_ON=1");     /* one log for the whole evening: the game starts itself anew for every level */ freopen("NUL", "w", stdout); }
     }
     /* Prefer the processor's fast cores: on the small ones the game runs at a quarter of the speed. */
     {

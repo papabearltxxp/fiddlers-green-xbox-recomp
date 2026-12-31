@@ -46,7 +46,13 @@ typedef void (*recomp_func_t)(void);
 
 /* ── Register state (defined in xbox_memory_layout.c) ──────── */
 
-extern uint32_t g_eax;
+#ifdef _MSC_VER
+#  define MANUAL_TLS __declspec(thread)
+#else
+#  define MANUAL_TLS __thread
+#endif
+extern MANUAL_TLS uint32_t g_ecx, g_esp;
+extern uint32_t g_xbox_code_lo, g_xbox_code_hi;
 extern ptrdiff_t g_xbox_mem_offset;
 
 /* ── Manual function overrides ─────────────────────────────── */
@@ -170,6 +176,16 @@ void recomp_icall_not_code_log(uint32_t va)
                     "(null or wild function pointer, at call #%llu)\n",
             va, (unsigned long long)hits[i],
             (unsigned long long)g_icall_count);
+    /* The return address pushed for this call names the call site; the code
+     * addresses above it name the callers. */
+    if (g_xbox_mem_offset && g_esp) {
+        const uint32_t *sp = (const uint32_t *)((uintptr_t)g_xbox_mem_offset + g_esp);
+        int k, shown = 0;
+        fprintf(stderr, "[ICALL]   from 0x%08X (ecx %08X, esp %08X, args %08X %08X), called from:", sp[0], g_ecx, g_esp, sp[1], sp[2]);
+        for (k = 1; k < 200 && shown < 10; k++)
+            if (sp[k] > g_xbox_code_lo && sp[k] < g_xbox_code_hi) { fprintf(stderr, " %08X", sp[k]); shown++; }
+        fprintf(stderr, "\n");
+    }
     fflush(stderr);
 }
 

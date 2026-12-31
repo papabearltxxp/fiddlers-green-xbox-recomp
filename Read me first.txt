@@ -1,4 +1,4 @@
-LAND OF THE DEAD: ROAD TO FIDDLER'S GREEN - PC BUILDER
+LAND OF THE DEAD: ROAD TO FIDDLER'S GREEN - FOR PC
 
 Makes a PC version out of the original Xbox game. There is NO GAME in this
 download: you need an image (.iso) of your own Xbox disc.
@@ -6,31 +6,35 @@ download: you need an image (.iso) of your own Xbox disc.
 WHAT YOU NEED
   Windows 10 or 11 (64 bit), about 5 GB of free space (7 with sharper
   textures), and your disc image.
-  Internet once: a free compiler (191 MB) and, for NVIDIA RTX cards, NVIDIA's
-  DLSS file (59 MB). It asks before each download.
+  For NVIDIA RTX cards, NVIDIA's DLSS file (59 MB) is downloaded if you say
+  yes. Everything else is in here.
 
 HOW
   1. Put this folder somewhere with a short path, for example C:\Games.
-  2. Drag your .iso onto "Drop your Xbox disc image here.bat".
+  2. Drag your .iso onto "Land of the Dead.exe".
      (Or double-click it and choose the file.)
-  3. A black window shows each step:
-       checking the disc, compiler, unpacking the game,
-       translating the Xbox program into PC code, building the PC game.
+  3. A window shows each step: checking the disc, unpacking the game,
+     translating the Xbox program into PC code, building the PC game.
      This is a lot of work for the processor: about 5 minutes on a fast new one
      (Core i9-14900K), 15 minutes or more on an older PC. The bar can seem to
      stand still for a while; that is normal. You can keep using the PC.
-  4. The finished game is in the new folder "Land of the Dead".
-     Start "Land of the Dead.exe" there. F9 opens the settings.
+  4. Start "Land of the Dead.exe" again to play. F9 opens the settings.
 
-  You only do this once. Afterwards the folder "Land of the Dead" is all you
-  need; you can move it anywhere and delete the builder.
-  Your disc image is only read, never changed.
+  You only do this once. Your disc image is only read, never changed.
+  The game, your saves and settings are in the folder "Land of the Dead".
+
+NEW VERSION
+  Unpack it over the old one and drag your .iso onto "Land of the Dead.exe"
+  again. Settings, saves and sharper textures stay.
+
+RECOMPLAUNCHER
+  The launcher does all of this by itself; it only asks for your disc image.
 
 SHARPER TEXTURES (if you want them)
-  The builder asks whether it should also redraw the textures of your disc at
-  four times the size. The graphics card does that, at the end: about
-  25 minutes on a fast one (RTX 5070 Ti), an hour or more on others. You can stop
-  it any time; "Make the textures sharper.bat" continues, or starts it later.
+  The textures of your disc can also be redrawn at four times the size. The
+  graphics card does that, at the end: about 25 minutes on a fast one
+  (RTX 5070 Ti), an hour or more on others. You can stop it any time;
+  "Make the textures sharper.bat" continues, or starts it later.
   F9 in the game switches between the original and the sharper ones.
 
 PLEASE NOTE
@@ -41,7 +45,8 @@ PLEASE NOTE
 
 IF WINDOWS WARNS YOU
   Windows warns about files from the internet it does not know yet. Everything
-  that happens is in readable text: builder\build.py is the whole builder.
+  that happens is in readable text: builder\build.py does all the work,
+  and start\start.c on the project's page is the start program.
 
 IF IT STOPS
   The window says why, and "builder log.txt" has the details. Starting it

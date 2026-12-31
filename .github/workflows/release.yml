@@ -6,14 +6,13 @@ permissions:
   contents: write
 jobs:
   zip:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          N="Land of the Dead PC builder"
-          mkdir "$N"
-          cp -r builder *.bat "Read me first.txt" "$N"/
-          zip -qr9 Land.of.the.Dead.PC.builder.zip "$N"
-          gh release create "$GITHUB_REF_NAME" Land.of.the.Dead.PC.builder.zip --title "PC builder $GITHUB_REF_NAME" --notes "Unzip, then drag your own Xbox disc image onto the .bat file. No game included. Nobody has played the port through to the end yet. Keep the FPS limit at 160 or below: above that the game's sound engine has problems until a patch fixes it."
+      - run: python tools/make_release.py "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" release/Land-of-the-Dead-*.zip --title "Land of the Dead for PC $GITHUB_REF_NAME" --notes-file tools/release_notes.md
         env:
           GH_TOKEN: ${{ github.token }}

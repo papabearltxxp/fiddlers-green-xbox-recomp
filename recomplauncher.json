@@ -1,0 +1,530 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Land of the Dead: Road to Fiddler's Green (Xbox)",
+  "repo": "papabearltxxp/fiddlers-green-xbox-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Xbox disc image (.iso), or the folder with default.xbe",
+      "help": "From your own original Xbox disc. It is only read, never changed.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ]
+    },
+    {
+      "id": "dlss",
+      "label": "NVIDIA DLSS",
+      "role": "runtime",
+      "shared": "nvidia.dlss",
+      "optional": true,
+      "destination": "recompdata/Land of the Dead/nvngx_dlss.dll"
+    }
+  ],
+  "start": {
+    "program": [
+      "Land of the Dead.exe"
+    ],
+    "args": [
+      "--play"
+    ],
+    "opens": "game"
+  },
+  "prepare": {
+    "program": [
+      "Land of the Dead.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "Turns the Xbox program on your disc into a PC game. About 5 minutes on a fast processor, 15 or more on an older one.",
+    "done": [
+      "{data}/Land of the Dead/Land of the Dead.exe",
+      "{data}/Land of the Dead/built.txt"
+    ],
+    "keeps_copy": true,
+    "options": [
+      {
+        "id": "sharp",
+        "label": "Sharper textures",
+        "note": "Redraws your disc's textures at four times the size, on your graphics card. About 25 minutes on a fast one, an hour or more on others. Needs 2 GB more.",
+        "args": [
+          "--sharp"
+        ],
+        "default": false
+      }
+    ]
+  },
+  "config": [
+    {
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/Land of the Dead/Controls.ini"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Full Screen",
+      "help": "Off shows the game in a window. F11 does the same while playing.",
+      "group": "Screen",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Picture/FullScreen": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Picture/FullScreen": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/FullScreen": "1"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "help": "Shows whole pictures only, in step with your monitor.",
+      "group": "Screen",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Picture/VSync": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Picture/VSync": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/VSync": "1"
+      }
+    },
+    {
+      "id": "fps",
+      "label": "FPS Limit",
+      "group": "Screen",
+      "help": "Monitor follows your screen, up to 160. Above 160 the game's sound has problems, so there is no higher choice here.",
+      "choices": [
+        {
+          "label": "Monitor",
+          "set": {
+            "Picture/FpsLimit": "0"
+          }
+        },
+        {
+          "label": "30",
+          "set": {
+            "Picture/FpsLimit": "30"
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "Picture/FpsLimit": "60"
+          }
+        },
+        {
+          "label": "75",
+          "set": {
+            "Picture/FpsLimit": "75"
+          }
+        },
+        {
+          "label": "90",
+          "set": {
+            "Picture/FpsLimit": "90"
+          }
+        },
+        {
+          "label": "120",
+          "set": {
+            "Picture/FpsLimit": "120"
+          }
+        },
+        {
+          "label": "144",
+          "set": {
+            "Picture/FpsLimit": "144"
+          }
+        },
+        {
+          "label": "160",
+          "set": {
+            "Picture/FpsLimit": "160"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/FpsLimit": "0"
+      }
+    },
+    {
+      "id": "showfps",
+      "label": "Show FPS",
+      "help": "A small counter in the top right corner.",
+      "group": "Screen",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Picture/ShowFps": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Picture/ShowFps": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/ShowFps": "0"
+      }
+    },
+    {
+      "id": "shape",
+      "label": "Picture Shape",
+      "group": "Screen",
+      "help": "Wide fills your screen. Original is the 4:3 picture of the Xbox.",
+      "choices": [
+        {
+          "label": "Wide",
+          "set": {
+            "Picture/Original43": "0"
+          }
+        },
+        {
+          "label": "Original 4:3",
+          "set": {
+            "Picture/Original43": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/Original43": "0"
+      }
+    },
+    {
+      "id": "fov",
+      "label": "Field of View",
+      "help": "How much more you see to the sides, in degrees. 0 is the game's own.",
+      "group": "Screen",
+      "slider": {
+        "key": "Picture/FieldOfView",
+        "min": -10,
+        "max": 30,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": {
+        "Picture/FieldOfView": "0"
+      }
+    },
+    {
+      "id": "edges",
+      "label": "Edge Smoothing",
+      "group": "Quality",
+      "help": "DLSS and DLAA need an NVIDIA RTX card and NVIDIA's file. Without them the game uses supersampling.",
+      "choices": [
+        {
+          "label": "DLAA",
+          "set": {
+            "Picture/Edges": "dlaa"
+          }
+        },
+        {
+          "label": "DLSS Quality",
+          "set": {
+            "Picture/Edges": "dlss"
+          }
+        },
+        {
+          "label": "DLSS Balanced",
+          "set": {
+            "Picture/Edges": "dlssb"
+          }
+        },
+        {
+          "label": "DLSS Performance",
+          "set": {
+            "Picture/Edges": "dlssp"
+          }
+        },
+        {
+          "label": "Supersampling",
+          "set": {
+            "Picture/Edges": "super"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Picture/Edges": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/Edges": "dlaa"
+      }
+    },
+    {
+      "id": "sharpening",
+      "label": "Sharpening",
+      "help": "Makes fine detail stand out. A little goes a long way.",
+      "group": "Quality",
+      "slider": {
+        "key": "Picture/Sharpening",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "Picture/Sharpening": "0"
+      }
+    },
+    {
+      "id": "textures",
+      "label": "Textures",
+      "group": "Quality",
+      "help": "Sharp needs the sharper textures from the setup. Original shows the ones on your disc.",
+      "choices": [
+        {
+          "label": "Sharp",
+          "set": {
+            "Picture/SharpTextures": "1"
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "Picture/SharpTextures": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/SharpTextures": "1"
+      }
+    },
+    {
+      "id": "filter",
+      "label": "Texture Filtering",
+      "group": "Quality",
+      "help": "Keeps floors and walls crisp when you see them at a flat angle.",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "Picture/TextureFilter": "0"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "Picture/TextureFilter": "1"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "Picture/TextureFilter": "2"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "Picture/TextureFilter": "3"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "Picture/TextureFilter": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "Picture/TextureFilter": "4"
+      }
+    },
+    {
+      "id": "brightness",
+      "label": "Brightness",
+      "help": "50 is the game's own.",
+      "group": "Color",
+      "slider": {
+        "key": "Picture/Brightness",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": {
+        "Picture/Brightness": "50"
+      }
+    },
+    {
+      "id": "dark",
+      "label": "Dark Areas",
+      "help": "Lifts the shadows without washing out the rest. 50 is the game's own.",
+      "group": "Color",
+      "slider": {
+        "key": "Picture/DarkAreas",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "format": "%d"
+      },
+      "defaults": {
+        "Picture/DarkAreas": "50"
+      }
+    },
+    {
+      "id": "mouse",
+      "label": "Mouse Speed",
+      "help": "Page Up and Page Down change it while playing.",
+      "group": "Controls",
+      "slider": {
+        "key": "Mouse/Sensitivity",
+        "min": 0.1,
+        "max": 3,
+        "step": 0.05,
+        "format": "%.2f"
+      },
+      "defaults": {
+        "Mouse/Sensitivity": "1.00"
+      }
+    },
+    {
+      "id": "invert",
+      "label": "Invert Mouse",
+      "help": "Mouse forward looks down instead of up.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Mouse/InvertY": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Mouse/InvertY": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Mouse/InvertY": "0"
+      }
+    },
+    {
+      "id": "hold",
+      "label": "Hold to Aim",
+      "help": "On: aim while the button is held. Off: one press on, one press off.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Mouse/HoldToAim": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Mouse/HoldToAim": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Mouse/HoldToAim": "1"
+      }
+    },
+    {
+      "id": "camera",
+      "label": "Camera Speed (Controller)",
+      "help": "How fast the stick turns the view.",
+      "group": "Controls",
+      "slider": {
+        "key": "Stick/Sensitivity",
+        "min": 0.1,
+        "max": 3,
+        "step": 0.05,
+        "format": "%.2f"
+      },
+      "defaults": {
+        "Stick/Sensitivity": "1.00"
+      }
+    }
+  ],
+  "saves": [
+    "{data}/Land of the Dead/Saves",
+    "{data}/Land of the Dead/Controls.ini"
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/Land of the Dead"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/Land of the Dead/logs"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/Land of the Dead/Saves"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Open Saves Folder",
+      "open": "saves"
+    }
+  ],
+  "exit_codes": {
+    "20": "The game is not built yet. Press Set Up on the game's page.",
+    "21": "A part of the game is missing or was blocked. Reinstall it, and check whether your antivirus removed a file."
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "d3d11": "11_0"
+      }
+    },
+    "minimum": {
+      "os": "Windows 10 (64 bit)",
+      "gpu": "DirectX 11",
+      "storage": "5 GB, 7 GB with the sharper textures"
+    },
+    "notes": "DLSS and DLAA need an NVIDIA RTX card. Building the game is heavy work for the processor."
+  }
+}

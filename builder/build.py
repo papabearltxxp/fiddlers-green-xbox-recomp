@@ -1,11 +1,13 @@
 """Land of the Dead: Road to Fiddler's Green (Xbox, 2005) - PC builder.
 Makes the PC game out of your own disc image. The download itself contains nothing of the game."""
-import os, sys, struct, hashlib, shutil, subprocess, time, json, zipfile, ctypes, threading, traceback
+import os, sys, re, struct, hashlib, shutil, subprocess, time, zipfile, ctypes, threading, traceback, inspect
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.dirname(HERE)
-OUT = os.path.join(TOP, 'Land of the Dead'); WORK = os.path.join(HERE, 'work'); LOG = os.path.join(TOP, 'builder log.txt')
+DATA = os.environ.get('RECOMPLAUNCHER_DATA') or TOP; CACHE = os.path.join(DATA, 'cache') if DATA != TOP else HERE   # a launcher names the folder for everything that is made
+OUT = os.path.join(DATA, 'Land of the Dead'); WORK = os.path.join(CACHE, 'work'); LOG = os.path.join(DATA, 'builder log.txt'); BUILT = os.path.join(OUT, 'built.txt'); WHOLE = os.path.join(OUT, 'unpacked.txt')
+QUIET = '--prepare' in sys.argv; os.makedirs(CACHE, exist_ok=True)                 # --prepare: started by a launcher, no window, no questions
 XBE = '1afae324be1db1f7ca121abef06d47b8eb9ade958a1b6d5dcf379a5012f3a82b'          # Default.xbe of the version this port was made for
 CC_NAME = 'llvm-mingw-20261215-ucrt-x86_64'; CC_SIZE = 190743735
 CC_URL = 'https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/' + CC_NAME + '.zip'
@@ -19,15 +21,28 @@ log = open(LOG, 'w', encoding='utf-8', errors='replace')
 class Stop(Exception): pass
 def note(t): log.write(t.rstrip() + '\n'); log.flush()
 def say(t=''):
-    print(t, flush=True); note(t)
-STEPS = 5; step_t = 0
+    note(re.sub('\x1b\\[\\d+m', '', t))
+    if not QUIET: print(t, flush=True)
+STEPS = 5; step_t = 0; part = (0, 0); told = (-1, '', 0); title = ''; game_part = 1.0
+PARTS = {3: (.02, .08), 4: (.08, .62), 5: (.62, .99)}                               # how much of the whole each step takes
+def tell(v, t):
+    global told
+    if v - told[0] >= .002 and time.time() - told[2] > .3 or t != told[1] and time.time() - told[2] > 1 or told[0] < 0: print('progress %.3f %s' % (v, t), flush=True); told = (v, t, time.time())
 def step(n, t):
-    global step_t
-    step_t = time.time(); print('\n%s[%d/%d]%s %s%s%s' % (G, n, STEPS, N, B, t, N), flush=True); note('\n[%d/%d] %s' % (n, STEPS, t))
+    global step_t, part, title
+    step_t = time.time(); title = t
+    if QUIET:
+        part = (game_part, .999) if n == 6 else tuple(x * game_part for x in PARTS.get(n, (.01, .01))); note('\n[%d/%d] %s' % (n, STEPS, t))
+        if n > 2: tell(part[0], t)
+        return
+    print('\n%s[%d/%d]%s %s%s%s' % (G, n, STEPS, N, B, t, N), flush=True); note('\n[%d/%d] %s' % (n, STEPS, t))
 def bar(done, total, what=''):
+    if QUIET: tell(part[0] + (part[1] - part[0]) * min(done / max(total, 1), 1), title + (what[what.index(', about'):] if ', about' in what else '')); return
     w = 34; f = int(w * done / max(total, 1)); print('\r      %s%s%s%s %3d %%  %-34s' % (G, '#' * f, N, '.' * (w - f), 100 * done // max(total, 1), what[:34]), end='', flush=True)
 def done():
-    s = int(time.time() - step_t); print('\r      %sdone%s%-70s' % (G, N, '  (%d:%02d)' % (s // 60, s % 60)), flush=True); note('done, %d s' % s)
+    s = int(time.time() - step_t)
+    if not QUIET: print('\r      %sdone%s%-70s' % (G, N, '  (%d:%02d)' % (s // 60, s % 60)), flush=True)
+    note('done, %d s' % s)
 
 # ---- 1: the disc -----------------------------------------------------------
 def pick():
@@ -46,13 +61,21 @@ def pick():
     return b.value
 
 SEC = 2048
+class Wrong(Stop): pass                                                              # not the copy that is needed
+class Folder:
+    """A copy that is already unpacked: the folder with default.xbe in it."""
+    def __init__(s, path): s.top = path; s.files = [(os.path.relpath(os.path.join(d, f), path), os.path.join(d, f), os.path.getsize(os.path.join(d, f))) for d, _, F in os.walk(path) for f in F]
+    def read(s, p, n, at=0):
+        with open(p, 'rb') as f: f.seek(at); b = f.read(n)
+        if len(b) != n: raise Stop('A file of the game could not be read: ' + p)
+        return b
 class Disc:
     def __init__(s, path):
         s.f = open(path, 'rb'); s.base = None
         for o in (0, 0x18300000, 0x2080000, 0xFD90000):                             # a plain game image, or a full disc with the video part in front
             s.f.seek(o + 0x10000)
             if s.f.read(20) == b'MICROSOFT*XBOX*MEDIA': s.base = o; s.root = struct.unpack('<II', s.f.read(8)); break
-        if s.base is None: raise Stop('This is not an image of an Xbox disc:\n      ' + path)
+        if s.base is None: raise Wrong('This is not an image of an Xbox disc:\n      ' + path)
         s.files = []; s.walk(*s.root, '')
     def walk(s, sec, ln, path):
         if not ln or ln > 1 << 24: return
@@ -68,19 +91,20 @@ class Disc:
             if r: st.append(r * 4)
             if at & 0x10: s.walk(a, n, path + name + '\\')
             else: s.files.append((path + name, a, n))
-    def read(s, sec, n):
-        s.f.seek(s.base + sec * SEC); b = s.f.read(n)
+    def read(s, sec, n, at=0):
+        s.f.seek(s.base + sec * SEC + at); b = s.f.read(n)
         if len(b) != n: raise Stop('The image ends too early: it is not complete.')
         return b
 
 def unpack(disc, xbe):
-    skip = ('default.xbe', 'dashupdate.xbe', 'update.xbe'); L = [f for f in disc.files if f[0].lower() not in skip]; total = sum(f[2] for f in L) or 1; got = 0; g = os.path.join(OUT, 'game')
+    skip = ('default.xbe', 'dashupdate.xbe', 'update.xbe'); L = [f for f in disc.files if f[0].lower() not in skip]; total = sum(f[2] for f in L) or 1; got = 0; g = os.path.join(OUT, 'game'); os.makedirs(g, exist_ok=True)
+    if os.path.exists(WHOLE): os.remove(WHOLE)
     for name, sec, n in L:
         p = os.path.join(g, name); os.makedirs(os.path.dirname(p), exist_ok=True)
         if not (os.path.exists(p) and os.path.getsize(p) == n):
             with open(p + '.part', 'wb') as f:
                 q = 0
-                while q < n: k = min(n - q, 1 << 22); s_ = disc.read(sec + q // SEC, k); f.write(s_); q += k; bar(got + q, total, os.path.basename(name))
+                while q < n: k = min(n - q, 1 << 22); s_ = disc.read(sec, k, q); f.write(s_); q += k; bar(got + q, total, os.path.basename(name))
             os.replace(p + '.part', p)
         got += n; bar(got, total, os.path.basename(name))
     open(os.path.join(g, 'Default.xbe'), 'wb').write(xbe)
@@ -90,6 +114,7 @@ def unpack(disc, xbe):
             i = s.find(b'[D3DDrv.D3DRenderDevice]'); j = s.find(b'\n' + k + b'=', i) if i >= 0 else -1
             if j >= 0: j += len(k) + 2; e = min(x for x in (s.find(b'\r', j), s.find(b'\n', j), len(s)) if x >= 0); s = s[:j] + v + s[e:]
         if s != a: open(p, 'wb').write(s)
+    open(WHOLE, 'w').write(XBE)
 
 # ---- downloads: only after a yes, only the one file that is meant ----------------
 def ask(q):
@@ -114,8 +139,8 @@ def fetch(url, p, size, sha):
 
 # ---- DLSS: NVIDIA's own file, from NVIDIA -----------------------------------------
 def dlss():
-    p = os.path.join(HERE, 'nvngx_dlss.dll')
-    if same(p, DL_SIZE, DL_SHA) or '--quiet' in sys.argv: return
+    p = os.path.join(CACHE, 'nvngx_dlss.dll')
+    if QUIET or '--quiet' in sys.argv or same(p, DL_SIZE, DL_SHA): return
     say('\n      %sDo you have an NVIDIA RTX card?%s Then the game can use DLSS and DLAA, the best picture. For that it needs\n      one file from NVIDIA, under NVIDIA\'s licence (github.com/NVIDIA/DLSS, LICENSE.txt):' % (B, N))
     say('        file    nvngx_dlss.dll'); say('        from    github.com/NVIDIA/DLSS'); say('        size    %d MB' % round(DL_SIZE / 1e6))
     if ask('      Download it now? Without it the game uses supersampling. [Y/N] '):
@@ -124,8 +149,10 @@ def dlss():
 
 # ---- 2: the compiler --------------------------------------------------------
 def compiler():
-    d = os.path.join(HERE, 'compiler'); cc = os.path.join(d, CC_NAME, 'bin', 'x86_64-w64-mingw32-clang.exe')
-    if os.path.exists(os.path.join(d, 'ok')) and os.path.exists(cc): say('      already here'); return cc
+    for d in (os.path.join(HERE, 'compiler'), os.path.join(CACHE, 'compiler')):
+        cc = os.path.join(d, CC_NAME, 'bin', 'x86_64-w64-mingw32-clang.exe')
+        if os.path.exists(os.path.join(d, 'ok')) and os.path.exists(cc): say('      already here'); return cc
+    if QUIET: raise Stop('The compiler is missing from this download. Please install it again.')
     os.makedirs(d, exist_ok=True); z = os.path.join(d, CC_NAME + '.zip')
     if not same(z, CC_SIZE, CC_SHA):
         say('      Building needs a compiler. It is free, comes from the internet once and is only unzipped into this folder:')
@@ -189,15 +216,17 @@ def build(cc):
 # ---- 6, if wanted: sharper textures --------------------------------------------
 def want_sharp():
     if '--sharp' in sys.argv: return True
-    if '--quiet' in sys.argv or os.path.exists(os.path.join(OUT, 'textures.pak')): return False
+    if QUIET or '--quiet' in sys.argv or os.path.exists(os.path.join(OUT, 'textures.pak')): return False
     say('\n      %sSharper textures?%s The builder can also redraw the textures of your disc at four times the size.' % (B, N))
     say('      This runs last, on the graphics card: about 25 minutes on a fast one, an hour or more on others.')
     say('      It needs 2 GB more space. The game can already be played before; you can also do it later.')
     return ask('      Make them? [Y/N] ')
 def sharpen(cc):
-    S = os.path.join(HERE, 'kit', 'port', 'sharp'); W = os.path.join(HERE, 'sharp'); pak = os.path.join(OUT, 'textures.pak'); umd = os.path.join(OUT, 'game', 'System', 'xboxship.umd'); exe = os.path.join(W, 'sharp.exe'); lst = os.path.join(W, 'tex.lst')
+    S = os.path.join(HERE, 'kit', 'port', 'sharp'); W = os.path.join(CACHE, 'sharp'); pak = os.path.join(OUT, 'textures.pak'); umd = os.path.join(OUT, 'game', 'System', 'xboxship.umd'); exe = os.path.join(W, 'sharp.exe'); lst = os.path.join(W, 'tex.lst')
     if os.path.exists(pak): say('      already here'); return True
-    if shutil.disk_usage(TOP).free < 2 << 30: say('      %sThere is not enough space for them (2 GB).%s The game works without them.' % (Y, N)); return False
+    if shutil.disk_usage(TOP).free < 2 << 30:
+        if QUIET: raise Stop('There is not enough space for the sharper textures: 2 GB must be free. The game itself is finished. Set it up again without them, or make room first.')
+        say('      %sThere is not enough space for them (2 GB).%s The game works without them.' % (Y, N)); return False
     os.makedirs(W, exist_ok=True)
     for c in ([sys.executable, '-s', '-B', os.path.join(S, 'tex_list.py'), umd, lst], [cc, '-O3', '-ffast-math', '-msse4.1', '-std=gnu11', '-w', '-static', os.path.join(S, 'sharp.c'), '-o', exe, '-ld3d11', '-ldxgi', '-ldxguid', '-ld3dcompiler']):
         r = subprocess.run(c, capture_output=True, text=True, errors='replace', creationflags=LOW); note(r.stdout + r.stderr)
@@ -210,6 +239,7 @@ def sharpen(cc):
             bar(d, a, '%d of %d%s' % (i, n, ', about %d min left' % (left // 60 + 1) if t - first[0] > 30 else ''))
         else: note(l); err = l[2:].strip() if l[0] == 'E' else err
     if p.wait():
+        if QUIET: raise Stop('The sharper textures could not be made: %s. The game itself is finished. Set it up again without them to play, or with them to try again.' % (err or 'the program stopped'))
         say('\n      %sThe textures could not be made: %s.%s\n      The game itself is finished and works without them. "Make the textures sharper.bat"\n      tries again and continues where it was.' % (Y, err or 'the program stopped', N)); return False
     shutil.rmtree(W, ignore_errors=True); return True
 
@@ -221,35 +251,67 @@ def only_sharp():
     step(1, 'Compiler'); cc = compiler(); done(); step(2, 'Making the textures sharper'); ok = sharpen(cc)
     if ok: done(); say('\n%sFinished.%s Start the game again to see them.' % (G, N))
 
-def main():
-    global STEPS
-    if '--only-sharp' in sys.argv: return only_sharp()
-    print('%sLand of the Dead: Road to Fiddler\'s Green%s\n%sPC builder. Makes the PC version out of your own Xbox disc image. Needs about 5 GB of space.%s' % (B, N, D, N)); t0 = time.time()
-    step(1, 'Checking your disc image'); p = pick(); say('      ' + p)
-    if not os.path.isfile(p): raise Stop('That file does not exist.')
-    d = Disc(p); x = [f for f in d.files if f[0].lower() == 'default.xbe']
-    if not x: raise Stop('There is no game on this image.')
-    xbe = d.read(x[0][1], x[0][2])
-    h = hashlib.sha256(xbe).hexdigest(); note(h)
-    if h != XBE: raise Stop('This is an Xbox disc, but not the version of Land of the Dead this builder knows.\n      Other games or changed images do not work.')
-    if shutil.disk_usage(TOP).free < 5 << 30: raise Stop('There is not enough space here. About 5 GB must be free.')
-    if any(ord(c) > 126 for c in TOP) or len(TOP) > 120: raise Stop('Please move this folder to a short path with plain letters, for example C:\\Games\\, and start again.')
-    say('      %sthe right game%s, %d files' % (G, N, len(d.files))); done()
-    step(2, 'Compiler'); cc = compiler(); dlss(); sharp = want_sharp(); STEPS = 5 + sharp; done()
-    step(3, 'Unpacking the game'); unpack(d, xbe); done()
-    step(4, 'Translating the Xbox program into PC code'); say('      The longest step: 5 minutes on a fast new processor, 15 or more on an older one.'); translate(xbe); done()
-    step(5, 'Building the PC game'); exe = build(cc)
-    for f in os.listdir(os.path.join(HERE, 'extras')): shutil.copy2(os.path.join(HERE, 'extras', f), OUT)
-    if same(os.path.join(HERE, 'nvngx_dlss.dll'), DL_SIZE, DL_SHA): shutil.copy2(os.path.join(HERE, 'nvngx_dlss.dll'), OUT)
-    try: shutil.copyfile(exe, os.path.join(OUT, 'Land of the Dead.exe'))
-    except OSError: raise Stop('The game is open. Close it and start again.')
-    done(); shutil.rmtree(WORK, ignore_errors=True); s = int(time.time() - t0)
-    say('\n%sFinished%s in %d:%02d. The game is here:\n      %s\n\nStart "Land of the Dead.exe" in it. F9 opens the settings.' % (G, N, s // 60, s % 60, OUT))
-    if sharp: step(6, 'Making the textures sharper (you can play already)'); ok = sharpen(cc); ok and (done(), say('\n%sThe textures are ready.%s Start the game again to see them.' % (G, N)))
-    if '--quiet' not in sys.argv: subprocess.Popen(['explorer', OUT])
+def build_id():
+    """Changes when a new version would make another game than the one that is there."""
+    h = hashlib.sha256((CC_SHA + XBE + inspect.getsource(translate) + inspect.getsource(build)).encode()); K = os.path.join(HERE, 'kit')
+    for d, D_, F in os.walk(K):
+        D_[:] = sorted(x for x in D_ if x not in ('sharp', '__pycache__'))
+        for f in sorted(F): p = os.path.join(d, f); h.update(os.path.relpath(p, K).encode() + open(p, 'rb').read())
+    return h.hexdigest()
+def extras():
+    for f in os.listdir(os.path.join(HERE, 'extras')):
+        a, b = os.path.join(HERE, 'extras', f), os.path.join(OUT, f)
+        if not os.path.exists(b) or open(a, 'rb').read() != open(b, 'rb').read(): shutil.copy2(a, b)
+def open_copy(p):
+    """The player's disc image or folder; without one, what the last build kept of it."""
+    kept = os.path.join(OUT, 'game')
+    if p is None and os.path.exists(WHOLE): return None, open(os.path.join(kept, 'Default.xbe'), 'rb').read()
+    if p is None: raise Wrong('Please choose your disc image.')
+    if not os.path.exists(p): raise Wrong('That file does not exist.')
+    d = (Folder if os.path.isdir(p) else Disc)(p); x = [f for f in d.files if f[0].lower() == 'default.xbe']
+    if not x: raise Wrong('There is no game on this image.' if os.path.isfile(p) else 'There is no default.xbe in this folder.')
+    return d, d.read(x[0][1], x[0][2])
 
+def main():
+    global STEPS, game_part
+    if '--only-sharp' in sys.argv: return only_sharp()
+    if not QUIET: print('%sLand of the Dead: Road to Fiddler\'s Green%s\n%sMakes the PC version out of your own Xbox disc image. Needs about 5 GB of space.%s' % (B, N, D, N))
+    t0 = time.time(); step(1, 'Checking your disc image'); exe_out = os.path.join(OUT, 'Land of the Dead.exe'); bid = build_id(); sharp = '--sharp' in sys.argv; pak = os.path.exists(os.path.join(OUT, 'textures.pak'))
+    if QUIET:
+        tell(.01, 'Checking your copy'); game = next((a[7:] for a in sys.argv if a.startswith('--game=') and len(a) > 7), None); have = os.path.exists(exe_out) and os.path.exists(BUILT) and open(BUILT).read() == bid
+        if have and (pak or not sharp): extras(); print('progress 1 Already built', flush=True); return
+        if have: extras(); STEPS = 6; cc = compiler(); game_part = .01; step(6, 'Making the textures sharper'); sharpen(cc); print('progress 1 Finished', flush=True); return
+        p = game and os.path.abspath(game)
+    else: p = pick(); say('      ' + p)
+    d, xbe = open_copy(p); h = hashlib.sha256(xbe).hexdigest(); note(h)
+    if h != XBE: raise Wrong('This is an Xbox game, but not the version of Land of the Dead this port was made for.\n      Other games or changed images do not work.')
+    if shutil.disk_usage(TOP).free < (5 << 30 if d else 2 << 30): raise Stop('There is not enough space here. About 5 GB must be free.')
+    if any(ord(c) > 126 for c in DATA) or len(DATA) > 130: raise Stop('Please use a folder with a short path and plain letters, for example C:\\Games, and start again. This one does not work:\n      ' + DATA)
+    say('      %sthe right game%s%s' % (G, N, ', %d files' % len(d.files) if d else '')); done(); sharp = sharp and not pak; game_part = .2 if sharp else 1
+    step(2, 'Compiler'); cc = compiler(); dlss(); sharp = sharp or not QUIET and want_sharp(); STEPS = 5 + sharp; done()
+    os.makedirs(OUT, exist_ok=True)
+    if os.path.exists(BUILT): os.remove(BUILT)
+    step(3, 'Unpacking the game'); d and unpack(d, xbe); done()
+    step(4, 'Translating the Xbox program into PC code'); say('      The longest step: 5 minutes on a fast new processor, 15 or more on an older one.'); translate(xbe); done()
+    step(5, 'Building the PC game'); exe = build(cc); extras(); q = os.path.join(CACHE, 'nvngx_dlss.dll')
+    if not QUIET and same(q, DL_SIZE, DL_SHA): shutil.copy2(q, OUT)
+    try: shutil.copyfile(exe, exe_out)
+    except OSError: raise Stop('The game is open. Close it and start again.')
+    open(BUILT, 'w').write(bid); done(); shutil.rmtree(WORK, ignore_errors=True); s = int(time.time() - t0)
+    say('\n%sFinished%s in %d:%02d.\n\nStart "Land of the Dead.exe" again to play. F9 opens the settings.' % (G, N, s // 60, s % 60))
+    if sharp: step(6, 'Making the textures sharper' + ('' if QUIET else ' (you can play already)')); ok = sharpen(cc); ok and (done(), say('\n%sThe textures are ready.%s Start the game again to see them.' % (G, N)))
+    if QUIET: print('progress 1 Finished', flush=True)
+
+def stopped(t):
+    say('\n\n%sStopped.%s %s\n\n      Details: %s' % (R, N, t, LOG))
+    if QUIET: print(re.sub(r'\s+', ' ', str(t)), flush=True)                        # the reason comes last
 try: main(); rc = 0
-except Stop as e: say('\n\n%sStopped.%s %s\n\n      Details: %s' % (R, N, e, LOG)); rc = 1
+except Wrong as e:
+    if QUIET: print('wrong-input game ' + re.sub(r'\s+', ' ', str(e)), flush=True)
+    else: stopped(e)
+    rc = 1
+except Stop as e: stopped(e); rc = 1
 except KeyboardInterrupt: say('\n\nStopped by you.'); rc = 1
-except Exception: note(traceback.format_exc()); say('\n\n%sStopped, something unexpected happened.%s\n\n      Details: %s' % (R, N, LOG)); rc = 1
+except Exception: note(traceback.format_exc()); stopped('Something unexpected happened. The file "%s" has the details.' % LOG); rc = 1
+if '--window' in sys.argv: input('\nPress Enter to close this window. ')
 sys.exit(rc)

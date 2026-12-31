@@ -5,6 +5,7 @@
 *.pak
 *.mp4
 /Land of the Dead/
+/release/
 /builder/work/
 /builder/sharp/
 # downloaded by the builder

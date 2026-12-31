@@ -2038,6 +2038,7 @@ static HANDLE ke_shadow_lookup(uint32_t guest_va);
 static void ke_shadow_insert(uint32_t guest_va, HANDLE host);
 static HANDLE bridge_resolve_handle(uint32_t token);
 static HANDLE ke_guest_event(uint32_t guest_va, int *type);
+static void ke_shadow_lock(int on);
 
 /* Bring a header-owned host event in line with guest SignalState before a
  * wait. Explicitly initialized shadows keep their existing host-state policy. */
@@ -2045,6 +2046,11 @@ static HANDLE ke_guest_event_prepare(uint32_t guest_va, int *type)
 {
     HANDLE h = ke_guest_event(guest_va, type);
     if (h) {
+        /* Under the lock KeSetEvent takes for its two steps. These events live on
+         * the stack and the same address is used again at once: a setter that had
+         * written SignalState but not yet called SetEvent would otherwise wake
+         * the wait on the next event built there. */
+        ke_shadow_lock(1);
         if (BRIDGE_MEM32(guest_va + 4) == 0) {
             ResetEvent(h);
             if (BRIDGE_MEM32(guest_va + 4) != 0) /* set meanwhile */
@@ -2052,6 +2058,7 @@ static HANDLE ke_guest_event_prepare(uint32_t guest_va, int *type)
         } else {
             SetEvent(h);
         }
+        ke_shadow_lock(0);
     }
     return h;
 }
@@ -2071,9 +2078,11 @@ static void bridge_KeSetEvent(void)
         int type;
         HANDLE ge = ke_guest_event(guest_va, &type);
         if (ge) {
+            ke_shadow_lock(1);
             g_eax = BRIDGE_MEM32(guest_va + 4) != 0;   /* previous state */
             BRIDGE_MEM32(guest_va + 4) = 1;
             SetEvent(ge);
+            ke_shadow_lock(0);
             return;
         }
     }
@@ -2104,9 +2113,21 @@ static void bridge_KeWaitForSingleObject(void)
         int type;
         HANDLE ge = ke_guest_event_prepare(object, &type);
         if (ge) {
+            LARGE_INTEGER limit, *tp = (LARGE_INTEGER *)XBOX_TO_NATIVE(timeout_ptr);
+            /* RECOMP_KEVENT_MIN_MS: the shortest finite wait on such an event.
+             * XAPI gives a USB control transfer 50 ms and then cancels it; on a
+             * busy PC the answer can come later than that, and cancelling a
+             * transfer that has just completed corrupts the driver's lists. */
+            if (tp && tp->QuadPart < 0) {
+                static LONGLONG least = -1;
+                if (least < 0) { const char *e = getenv("RECOMP_KEVENT_MIN_MS"); least = e ? (LONGLONG)atoi(e) * 10000 : 0; }
+                if (tp->QuadPart > -least) { limit.QuadPart = -least; tp = &limit; }
+            }
             g_eax = (uint32_t)xbox_KeWaitForSingleObject(
-                ge, wait_reason, wait_mode,
-                (BOOLEAN)alertable, XBOX_TO_NATIVE(timeout_ptr));
+                ge, wait_reason, wait_mode, (BOOLEAN)alertable, tp);
+            /* Set between the deadline and this thread running again: a success. */
+            if (g_eax == 0x102 && tp->QuadPart && WaitForSingleObject(ge, 0) == WAIT_OBJECT_0)
+                g_eax = 0;
             if (g_eax == 0 && type == 1)               /* synchronization: consumed */
                 BRIDGE_MEM32(object + 4) = 0;
             return;
@@ -7655,6 +7676,14 @@ static void ke_shadow_insert(uint32_t guest_va, HANDLE host)
             guest_va);
     LeaveCriticalSection(&g_ke_shadow_cs);
     CloseHandle(host);
+}
+
+/* The table's lock, for the two-step state changes of title-built events. */
+static void ke_shadow_lock(int on)
+{
+    ke_shadow_init();
+    if (on) EnterCriticalSection(&g_ke_shadow_cs);
+    else    LeaveCriticalSection(&g_ke_shadow_cs);
 }
 
 /* Look up the host HANDLE for a guest object VA. Returns NULL if not found. */

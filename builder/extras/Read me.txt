@@ -66,4 +66,4 @@ Nobody has played this version through to the end yet. Later levels may still
 have faults.
 
 Not available: online play and system link.
-If something goes wrong, "lotd_log.txt" in this folder says what happened.
+If something goes wrong, the newest file in the folder "logs" says what happened.

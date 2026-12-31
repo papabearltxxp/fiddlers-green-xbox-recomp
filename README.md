@@ -2,11 +2,13 @@
 
 The original **Xbox** version of the game (2005), running natively on Windows. It is not an emulator: the Xbox program is translated into C code and compiled into a normal PC program, on your own PC, from your own disc.
 
+![The game in 4K, 16:9](pictures/play.jpg)
+
 > [!IMPORTANT]
 > **There is no game in here.** You need an image (`.iso`) of your own Xbox disc. Please do not ask where to download one.
 
 > [!WARNING]
-> **Nobody has played this port through to the end yet, the author included.** The beginning has been tested. Later levels may still break, and the port may need more work down the road. If something goes wrong, please open an issue with the level, what happened, and the file `lotd_log.txt`.
+> **Nobody has played this port through to the end yet, the author included.** The beginning has been tested. Later levels may still break, and the port may need more work down the road. If something goes wrong, please open an issue with the level, what happened, and the newest file from the folder `Land of the Dead\logs`.
 
 > [!CAUTION]
 > **Do not unlock the frame rate for now, and keep the FPS limit at 160 or below.** Above 160 fps the game's sound engine has problems. The standard setting never goes above that. This stays so until a patch fixes it.
@@ -24,16 +26,46 @@ The original **Xbox** version of the game (2005), running natively on Windows. I
 
 Not available: online play and system link.
 
+## Pictures
+
+| Main menu in 4K, with Quit Game | F9 pauses the game and opens the settings |
+| --- | --- |
+| ![Main menu](pictures/menu.jpg) | ![Settings over the game](pictures/f9.jpg) |
+
+**Every key and button can be changed.**
+
+| Keyboard and mouse | Controller |
+| --- | --- |
+| ![Keys](pictures/keys.jpg) | ![Buttons](pictures/pad.jpg) |
+
+**The prompts follow what you use:** keyboard, Xbox controller, PlayStation controller.
+
+![Button prompts](pictures/prompts.jpg)
+
+**Textures:** as they are on the disc (left) and redrawn at four times the size (right).
+
+![Original and sharper textures](pictures/textures.jpg)
+
+**Picture shape:** the 4:3 picture of the Xbox (left) and the wide one (right).
+
+![4:3 and 16:9](pictures/shape.jpg)
+
+All pictures were taken in the game in 4K and made smaller for this page.
+
 ## How to build your game
 
 1. Download the zip from **Releases** and unpack it to a short path, for example `C:\Games`.
-2. Drag your `.iso` onto **`Drop your Xbox disc image here.bat`**.
-3. A black window shows every step. It asks before it downloads anything:
-   - a free compiler, [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (191 MB)
-   - for RTX cards, NVIDIA's [DLSS file](https://github.com/NVIDIA/DLSS) (59 MB)
-4. Start `Land of the Dead.exe` in the new folder `Land of the Dead`.
+2. Drag your `.iso` onto **`Land of the Dead.exe`**, or start it and choose the file.
+3. A window shows every step. It asks two things:
+   - whether it may download NVIDIA's [DLSS file](https://github.com/NVIDIA/DLSS) (59 MB), for RTX cards
+   - whether you want the sharper textures
+4. When it is done, start **`Land of the Dead.exe`** again: from now on it starts the game.
 
-You only do this once. Your disc image is only read, never changed.
+You only do this once. Your disc image is only read, never changed. Nothing else is downloaded; the compiler is in the zip.
+
+**With [RecompLauncher](https://recomplauncher.com):** the zip has the file it needs (`recomplauncher.json`). The launcher asks for your disc image, builds the game with a progress bar, gets NVIDIA's file for RTX cards, and shows the most important settings on the game's page.
+
+**New version?** Unpack it over the old one and drag your `.iso` onto `Land of the Dead.exe` again. Settings, saves and sharper textures stay.
 
 ## How long it takes
 
@@ -48,13 +80,13 @@ The sharper textures are optional and run on the graphics card afterwards: about
 - 5 GB of free space, 7 GB with the sharper textures
 - an image of the Xbox disc. The builder knows one version of the game and tells you if yours is a different one
 
-It has only been tested on one PC so far (Windows 11, i9-14900K, RTX 5070 Ti). AMD and Intel graphics cards are untested. Reports are welcome.
+It has only been tested on one PC so far (Windows 11, i9-14900K, RTX 5070 Ti). AMD and Intel graphics cards are untested, and so is Linux (Proton). Reports are welcome.
 
 ## How it works
 
-`builder/build.py` is the whole builder, in readable text: it checks and unpacks the disc image, translates `Default.xbe` into C with [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), applies the changes for the PC, and compiles everything. The port's own code (graphics, input, settings menu) is in `builder/kit/port/src`. The small DLSS helper is in `dlss`.
+`builder/build.py` is the whole builder, in readable text: it checks and unpacks the disc image, translates `Default.xbe` into C with [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), applies the changes for the PC, and compiles everything. The port's own code (graphics, input, settings menu) is in `builder/kit/port/src`. The small DLSS helper is in `dlss`, the start program in `start`.
 
-The small Python that the builder runs on is included, so nothing has to be installed. The only other finished program file is `lotd_dlss.dll`, made from `dlss/lotd_dlss.c`.
+The small Python that the builder runs on is included, so nothing has to be installed. The only other finished program file is `lotd_dlss.dll`, made from `dlss/lotd_dlss.c`. The download is put together by GitHub itself with `tools/make_release.py`: it adds the compiler from its makers and compiles the start program.
 
 ## Credits and licences
 

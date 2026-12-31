@@ -482,7 +482,7 @@
     }
   ],
   "saves": [
-    "{data}/Land of the Dead/Saves",
+    "{data}/Land of the Dead/Saves/UDATA",
     "{data}/Land of the Dead/Controls.ini"
   ],
   "folders": {
@@ -498,7 +498,7 @@
     ],
     "saves": [
       {
-        "path": "{data}/Land of the Dead/Saves"
+        "path": "{data}/Land of the Dead/Saves/UDATA"
       }
     ]
   },

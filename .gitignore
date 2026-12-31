@@ -1,0 +1,14 @@
+# never the game, never anything made from it
+*.iso
+*.xbe
+*.umd
+*.pak
+*.mp4
+/Land of the Dead/
+/builder/work/
+/builder/sharp/
+# downloaded by the builder
+/builder/compiler/
+/builder/nvngx_dlss.dll
+__pycache__/
+builder log.txt

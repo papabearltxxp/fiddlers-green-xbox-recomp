@@ -1,0 +1,69 @@
+LAND OF THE DEAD: ROAD TO FIDDLER'S GREEN
+The original Xbox version, running natively on your PC, built from your own disc.
+
+START         Double-click "Land of the Dead.exe".
+SCREEN        Fills your screen at its full size (4K, 16:9).
+              Films fill the screen too; 4:3 ones lose a strip above and below.
+              F11 or Alt+Enter switches between full screen and a window.
+QUIT          "Quit Game" in the main menu, or Alt+F4.
+
+F9            SETTINGS. Opens and closes a menu over the game, which pauses
+              meanwhile (story films run on). Changes show at once and are
+              remembered. Mouse, keyboard and controller all work in it; on a
+              controller press both sticks in together to open it.
+                Screen            full screen, V-Sync, FPS limit, FPS counter,
+                                  picture shape, field of view
+                Quality           DLAA, DLSS, supersampling or none, sharpening,
+                                  textures, texture filtering
+                Color             brightness, contrast, dark areas, saturation
+                Keyboard & mouse  every key, mouse speed, hold to aim
+                Controller        every button, camera speed, dead zone
+
+FPS LIMIT     Keep it at 160 or below and do not unlock it for now: above 160
+              the game's sound engine has problems until a patch fixes that.
+              The standard setting never goes above it.
+
+KEYBOARD AND MOUSE (standard keys; change them with F9)
+  Move            W A S D             Look            Mouse
+  Attack          Left mouse button   Aim / zoom      Right mouse button
+  Second attack   V or middle button  Reload          R
+  Action (doors)  E or F              Jump            Space
+  Run             Shift               Crouch          Ctrl or C
+  Guns            Mouse wheel, Q, 2   Next melee      1
+  Next grenade    3 or G              Objectives      Tab
+  Pause           Escape or P
+  Menus           Point and click with the mouse; a right click goes back.
+                  Arrow keys with Enter and Escape work too. The pointer
+                  hides while a controller is used.
+  Films           Enter or Escape skips. A click skips the logos, the trailer
+                  and "Press START"; story scenes only end by key.
+  Aiming: hold the right button with the sniper rifle, the wheel changes
+  the zoom. The other guns cannot aim in this game; there it reloads.
+  Mouse too fast or slow: Page Down / Page Up while playing.
+
+BUTTON PROMPTS  Follow whatever you used last: keyboard and mouse, Xbox pad or
+              PlayStation pad ("Press E", "Press X", "Press Square"). Keys and
+              buttons you change with F9 are shown as you set them.
+
+CONTROLLER    Xbox pads and DualSense.
+              A = jump, X = action (doors, phone), right trigger = attack.
+
+CONTROLS.INI  Holds all settings, F9 included. Appears after the first start.
+              Delete it to get every standard setting back.
+
+SAVES         In the "Saves" folder next to the game. Copy it to keep them safe.
+
+The screen goes dark for a moment between levels. That is normal: the
+Xbox game restarted the console for each level, and this does the same.
+
+DLSS and DLAA need an NVIDIA RTX card and Microsoft's Visual C++ runtime
+("VC_redist.x64", most PCs have it). Without them the game smooths its edges
+by supersampling. 
+The textures are the ones on your disc. "Make the textures sharper.bat" of the
+builder redraws them at four times the size; F9 switches between the two.
+
+Nobody has played this version through to the end yet. Later levels may still
+have faults.
+
+Not available: online play and system link.
+If something goes wrong, "lotd_log.txt" in this folder says what happened.

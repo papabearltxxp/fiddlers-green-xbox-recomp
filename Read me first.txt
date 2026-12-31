@@ -1,0 +1,56 @@
+LAND OF THE DEAD: ROAD TO FIDDLER'S GREEN - PC BUILDER
+
+Makes a PC version out of the original Xbox game. There is NO GAME in this
+download: you need an image (.iso) of your own Xbox disc.
+
+WHAT YOU NEED
+  Windows 10 or 11 (64 bit), about 5 GB of free space (7 with sharper
+  textures), and your disc image.
+  Internet once: a free compiler (191 MB) and, for NVIDIA RTX cards, NVIDIA's
+  DLSS file (59 MB). It asks before each download.
+
+HOW
+  1. Put this folder somewhere with a short path, for example C:\Games.
+  2. Drag your .iso onto "Drop your Xbox disc image here.bat".
+     (Or double-click it and choose the file.)
+  3. A black window shows each step:
+       checking the disc, compiler, unpacking the game,
+       translating the Xbox program into PC code, building the PC game.
+     This is a lot of work for the processor: about 5 minutes on a fast new one
+     (Core i9-14900K), 15 minutes or more on an older PC. The bar can seem to
+     stand still for a while; that is normal. You can keep using the PC.
+  4. The finished game is in the new folder "Land of the Dead".
+     Start "Land of the Dead.exe" there. F9 opens the settings.
+
+  You only do this once. Afterwards the folder "Land of the Dead" is all you
+  need; you can move it anywhere and delete the builder.
+  Your disc image is only read, never changed.
+
+SHARPER TEXTURES (if you want them)
+  The builder asks whether it should also redraw the textures of your disc at
+  four times the size. The graphics card does that, at the end: about
+  25 minutes on a fast one (RTX 5070 Ti), an hour or more on others. You can stop
+  it any time; "Make the textures sharper.bat" continues, or starts it later.
+  F9 in the game switches between the original and the sharper ones.
+
+PLEASE NOTE
+  Nobody has played this version through to the end yet, its makers included.
+  Later levels may still have faults.
+  Keep the FPS limit (F9) at 160 or below and do not unlock it: above 160 the
+  game's sound engine has problems until a patch fixes that.
+
+IF WINDOWS WARNS YOU
+  Windows warns about files from the internet it does not know yet. Everything
+  that happens is in readable text: builder\build.py is the whole builder.
+
+IF IT STOPS
+  The window says why, and "builder log.txt" has the details. Starting it
+  again is always safe.
+
+CREDITS
+  xboxrecomp by sp00nz and contributors (MIT; parts from xemu, LGPL 2.1), see
+  builder\kit\xboxrecomp. Sharper textures: Real-ESRGAN by Xintao Wang and
+  others (BSD), see builder\kit\port\sharp. Python, Capstone. Compiler:
+  llvm-mingw by Martin Storsjo. DLSS by NVIDIA; the small lotd_dlss.dll
+  contains source code provided by NVIDIA Corporation.
+  The game belongs to its owners; this project has nothing to do with them.

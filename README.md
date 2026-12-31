@@ -63,7 +63,7 @@ All pictures were taken in the game in 4K and made smaller for this page.
 
 You only do this once. Your disc image is only read, never changed. Nothing else is downloaded; the compiler is in the zip.
 
-**With [RecompLauncher](https://recomplauncher.com):** the zip has the file it needs (`recomplauncher.json`). The launcher asks for your disc image, builds the game with a progress bar, gets NVIDIA's file for RTX cards, and shows the most important settings on the game's page.
+**With [RecompLauncher](https://recomplauncher.com):** the zip has the file it needs (`recomplauncher.json`). The launcher asks for your disc image, builds the game with a progress bar, gets NVIDIA's file for RTX cards, and shows the most important settings on the game's page. It is not in the launcher's catalog yet: press **Add a Recomp** in your Library and paste the address of this page.
 
 **New version?** Unpack it over the old one and drag your `.iso` onto `Land of the Dead.exe` again. Settings, saves and sharper textures stay.
 
